@@ -493,6 +493,11 @@ struct Plate {
     double ph=hash(7+i*21)*tau,u=dt-i*.137,f=u/7.2;
     V p={dir>0?810+664*f:1493-667*f,174+k*48.+56*sin(f*4+.7*k)+36*(hash(425+i)*2-1)+8*cos(ph+1.37*t)};
     if(p.x<820||p.x>1490)continue;
+    if(k==2){
+     double dx=(p.x-(1486-102*(t-69.86)))/131.;
+     double dy=(p.y-(184+22*cos(.98*(t-69.86))))/93.;
+     p.y+=52*std::exp(-dx*dx-dy*dy)*std::tanh(3*dy);
+    }
     double s=.27+hash(26+i)*.48+(.56*(i==2));
     push(p,s,.26*cos(f*4+.7*k)-.08*sin(ph+1.37*t),dir);
     fish(t,s,ph,k==0);pop();
@@ -1145,78 +1150,270 @@ struct Plate {
    }
   }
  }
- // Wattle ribs are raised, then thatch is laid in courses from the
- // eaves upwards, on the land left behind by the flood.
- void settlement(double t){
-  for(int k:{2,1,0}){
-   double q=t-231.08-(k==1?4.32:1.1*k);
-   if(q<=0)continue;
-   double r=S(0,1.5,q),mat=S(1,3.2,q);
-   double x=k==2?1391:k==1?1210:1304,y=k==2?343:k==1?347:353;
-   push({x,y},k==0?.96:.65);
-   shade(1,.5,61,6,r*.64);
-   V apex={-4.+k*4.,-46.};
-   for(int i=0;i<16;i++){
-    double u=i/15.,p=S(.045*i,.78+i*.045,q);
-    V base={88*u-44,2+4*sin(u*pi)};
-    if(p>0){
-     V peak=lerp(base,apex+V{3-5*u,-6},p);
-     bow(base,lerp(base,peak,.47)+V{7*u-3.5,1},peak,burnt,1.63,p);
-    }
-   }
-   if(mat>0){
-    M({-41,0});Q({-41,0},{-10,11},{42,0});L({37,-16});L({-34,-16});close();
-    grad({-28,-10},{34,10},straw,0x88673e,burnt,mat,.68);
-    M({-7,4});C({-8,-27},{10,-22},{12,4});close();fill(walnut,mat);
-    M({-5,1});C({-7,-18},{9,-18},{9,1});close();
-    fill(0xdd9049,mat*(.67+.18*sin(8.2*t)));
-    for(int i=0;i<71;i++){
-     double u=i/70.,s=hash(i+36);
-     V e={95*u-47+1.3*s,-8+3*sin(u*pi)+5*s};
-     if(i%2==0)line(e+V{0,1},e+V{3*u-2.5,3*s},burnt,1.12,mat*.92);
-     V tip=lerp(e,apex,S(0.17*s,1.,mat));
-     bow(e,lerp(e,tip,.44)+V{12*u-6,0},tip,(i%4==0?0x493722:i%2?0x9d7648:0x7e5c42),2.22,mat);
-     line(e+V{.7,0},lerp(e,tip,.64),straw,.62,mat*(.43+.35*s));
-    }
-    for(int l=0;l<3;l++){
-      double u=.39+l*.22;
-      V a=lerp(V{-48,-8},apex,u),b=lerp(V{48,-8},apex,u);
-      bow(a,lerp(a,b,.5)+V{0,9-6*u},b,walnut,.89,S(u,u+.15,mat));
-    }
-    if(k==0)for(int j=0;j<43;++j){
-      double v=hash(j+327),u=hash(j+694);
-      V pt=apex+V{(v*2-1)*34*(1-u),37*(1-u)};
-      V tuft={(v-.5)*4,2+6*hash(824+j)};
-      line(pt,pt+tuft,j%3?straw:burnt,.58+v,.74*mat);
-    }
-    // Narrow wood smoke unrolls in the land breeze, then dissolves.
-    if(k!=2)for(int i=0;i<34;i++){
-     double age=fract(t*.24+.031*i),w=age*(1-age);
-     V center=apex+V{-40*age+7*sin(10*age-1.5*t)*age,-66*age};
-     shade(center.x,center.y,2+16*age,4+12*age,w*.53*S(2.8,4.9,q),chalk);
-    }
+ // The first breath is visible before the first rain. Keep the water in
+ // front of the animal and let the flukes leave the surface last.
+ void sounding(double t){
+  double u=t-14.7, rise=W(-2.04,-.15,.34,2.46,u), dive=W(.91,2.33,2.5,4.3,u);
+  double water=366+1.3*sin(2.1*t),x=1176-29*u;
+  push({x,water},1,0,-1);
+  const Col slate=0x424f4b,deep=0x263536,sheen=0xb6b49b;
+  shade(0,4,156,16,.54*(rise+dive),slate);
+  push();
+  M({-270,-148});L({240,-148});
+  for(int i=60;i>=-66;i--) L({i*4.,1.5*sin(i*.54-5.2*t)+.84*cos(1.3*i+4*t)});
+  close();cairo_clip(g);
+  push({0,35-40*rise},1,.38*S(.21,2.2,u)-.06*rise);
+  M({-114,12});C({-87,1},{-86,-12},{-88,-18});
+  Q({-88,-18},{-80,-20},{-71,-14});C({-44,-24},{9,-28},{45,-23});
+  C({64,-18},{95,-19},{110,-9});Q({110,-9},{119,3},{86,11});
+  C({14,32},{-78,27},{-114,12});close();
+  grad({0,-24},{0,11},sheen,slate,deep,1,1.1);
+  M({-70,-13.2});C({-45,-22},{-2,-27},{42,-21});stroke(chalk,1,.57);
+  coat({-4,-12},66,9,104,.18,.29);
+  for(int i=1;i<63;i++){
+   double x=137*hash(211+i)-59,y=-22+.00145*x*x+21*hash(74+i);
+   bow({x,y},{x+2,y-1},{x+4,y+1},i%3?deep:chalk,.43+.53*hash(i),.36);
+  }
+  for(int i=0;i<11;i++){
+   V p={52+i*5.,-16+.62*i+2.2*sin(i*3.8)};
+   dot(p,1.75,1.3,deep);dot(p+V{0,-.8},1.62,.71,sheen);
+  }
+  bow({49,-1},{76,-10},{109,-5},deep,1.51);
+  eye({42,-2},1.64);
+  dot({30,-23},6.6,1.6,deep);
+  pop();
+  // Peduncle and two tapering flukes, projected as the back pitches in.
+  push({-69-8*dive,45-94*dive},1,.24*sin(1.25*u));
+  skin({{{38,86},12},{{22,54},11},{{8,35},8},{{0,5},6}},slate,sheen,deep,.72,.32);
+  for(int side:{-1,1}){
+   push({},1,0,side);cairo_scale(g,side<0?.81:1.,1.);
+   M({0,-1});C({16,-16},{43,-7},{64,-21});C({59,-8},{43,6},{25,8});
+   Q({25,8},{12,8},{5,19});L({-2,7});close();
+   grad({0,-12},{1,15},sheen,slate,deep,1,.82);
+   bow({0,1},{26,-8},{44,-9},chalk,.79,.72);
+   for(int i=0;i<20;i++){
+    double v=hash(i)*44;line({v,-1-.13*v},{v+4,4-.18*v},i%3?deep:sheen,.97,.67);
    }
    pop();
   }
-  double camp=S(232.1,233.7,t);
-  if(camp>.002){
-   shade(1244,366,24,4,.54*camp);
-   for(int i=0;i<6;i++){
-    double n=i*2.4+t*9;
-    line({1233+3.*i,366},{1240+2.*i,365+sin(1.8*i)},burnt,3,camp);
-    V pt={1244+cos(n)*4,362};
-    bow(pt,pt+V{sin(n+1)*4,-8},pt+V{cos(n)*4,-12+sin(n)*4},i%3?0xe19030:chalk,2.6,camp*.93);
+  pop();pop();
+  // Ballistic droplets, then a plume of condensate blown downwind.
+  for(int j=0;j<227;j++){
+   double delay=.64*hash(j+221),v=u+.055-delay;if(v<0||v>2.35)continue;
+   double dx=(hash(j+122)-.5)*46, speed=90+78*hash(j+261);
+   double y=-29-speed*v+(j%4?115:60)*v*v;
+   if(y>0)continue;
+   double x=29+dx*v-27*v*v+13*delay;
+   if(j%4==0) shade(x,y,6+18*v,9+13*v,.29*W(0,.25,.82,1.95,v),chalk);
+   else line({x,y},{x+(dx-54*v)*.025,y+(-speed+230*v)*.025},0xfffcec,
+              .51+1.23*hash(j+41),W(0,.11,.59,1.4,v));
+  }
+  for(int i=0;i<108;i++){
+   double f=hash(3*i+905),p=hash(69+i)*2-1,spread=rise+.74*dive;
+   double h=2+15*f*f+2*sin(4*t+i),x=125*p-64*dive;
+   line({x,h},{x+8+6*cos(2*t+i),h},i%3?chalk:slate,.52+hash(i)*1.23,spread*(1-f)*.88);
+  }
+  for(int side:{-1,1})ripple(-74*dive+48*side,1.5,67+29*dive,t+side*.37,.88*(rise+dive));
+  pop();
+ }
+
+ // A Devonian predator enters at the first sustained 'oh'. The posterior
+ // segments lag the head. The bank of smaller fish divides around its snout.
+ void armoured(double t){
+  double u=t-69.86,phase=u*4.7,twist=sin(phase);
+  V centre={1544-102*u,184+22*cos(.98*u)};
+  push(centre,.79,-.215*sin(.98*u),-1);
+  V root={-14,0},stem={-52,2*cos(phase-.66)},tail={-88+7*twist,7*cos(phase-1.43)};
+  push(tail,1,.14*sin(phase-1.12));
+  M({4,-6});C({-12,-6},{-16,-34},{-42,-38});
+  C({-26,-8},{-21,11},{-36,31});C({-18,23},{-15,8},{6,6});close();
+  grad({0,-33},{0,32},straw,burnt,blue);
+  for(int j=-6;j<=6;j++)line({},V{-20.-std::abs(j),j*4.1},gold,.71,.92);
+  pop();
+  M({-25,-21});Q({-25,-21},{-31,-40},{-61,-42});Q({-61,-42},{-45,-22},{-55,-15});close();
+  grad({-25,-41},{-46,-12},straw,blue,burnt);
+  skin({{tail,6},{stem,18},{root,28},{{21,1},26}},0x816b4c,straw,walnut,.71,.71);
+  for(int j=0;j<12;j++){
+   double v=j/12.;V p=lerp(root,stem,v);
+   bow(p+V{0,-23+8*v},p+V{-11,0},p+V{1,24-8*v},j%2?walnut:gold,1.15,.47);
+  }
+  // Only the shell of the skull is rigid. The pectoral fin rotates
+  // below it, opening the individual rays during the steering stroke.
+  M({-10,6});C({28,7},{44,2},{55,11});
+  L({40,23});L({13,22});close();fill(walnut);
+  if(!skull({568,170},.43,418,96,174,146,1,10)){
+   M({-4,-29});C({26,-31},{64,-23},{64,4});L({45,4});L({61,21});
+   Q({61,21},{36,34},{-7,23});close();grad({0,-22},{0,24},straw,burnt,walnut);eye({42,-5},3.);
+  }
+  M({-10,11});C({-2,22},{25,33},{45,25});C({32,31},{29,31},{-6,26});close();
+  grad({0,15},{0,30},burnt,0x8e7353,straw);
+  push({7,16},1,-.21+.26*sin(phase-.51));
+  M({6,0});C({-1,21},{-18,30},{-43,30});Q({-43,30},{-30,9},{-6,-4});close();
+  grad({0,0},{-31,28},straw,burnt,blue);
+  for(int j=0;j<10;j++)line({0,0},{-12-j*3.,19+1.12*j},gold,.72);
+  pop();pop();
+ }
+
+ // A second dinosaur body plan appears on the far bank. The crest and
+ // beak turn with the skull, while a counterbalancing tail follows the hips.
+ void hadrosaur(double t){
+  double d=advance(t,{{242,117.7,122.4},{48,124.3,127.3},{274,128.2,134.5}});
+  double ph=tau*d/111,high=W(122.9,124.3,126.9,128.3,t);
+  push({1493-.605*d,341},.605,0,-1);
+  shade(2,0,129,7,.49);
+  V hip={-24,-83+3.8*drive*cos(2*ph)+.98*sin(3*t)};
+  V shoulder=hip+V{83,-16-21*high+2.7*sin(ph)};
+  auto limb=[&](int i){
+   bool front=i%2,near=i>=2;
+   V p=front?shoulder:hip;Step f=step(d,111,(near?.5:0)+(front?.31:0),front?11:23,.61);
+   V pad={p.x+(front?9:-8)+f.x,-4+f.y-(near?0:4)};
+   if(front)pad=lerp(pad,p+V{13+8*sin(ph),61+4*cos(2*t)},high);
+   V wrist=pad+V{-6-9*f.lift,front?-15.:-23.};
+   V elbow=knee(p,wrist,front?49:48,front?45:44,front?1:-1);
+   double r=front?.43:1.;
+   skin({{p,21*r},{lerp(p,elbow,.33),21*r},{elbow,11*r},{lerp(elbow,wrist,.47),9*r},
+         {wrist,6*r},{pad,5*r},{pad+V{14*r,2},3.2*r}},near?0x995c3c:burnt,near?straw:gold,walnut,.81,.67);
+   for(int k=1;k<=3;k++)line(pad+V{7*r,0},pad+V{(14+k)*r,1.7*k-2},burnt,2*r);
+   shade(pad.x,0,19*r,2.9,.51*(1-f.lift)*(front?1-high:1));
+  };
+  limb(0);limb(1);
+  double wave=7*sin(1.73*t)-3*cos(ph);
+  push(hip);
+  skin({{{0,-11},27},{{-47,-13},21},{{-90,-11+.2*wave},12},{{-143,-6+.51*wave},6},
+        {{-184,-12+wave},.37}},0xa77143,straw,walnut,.91,.78);
+  for(int i=0;i<16;i++){
+   double x=-47.-8*i,y=-33+1.47*i+wave*i*.043;
+   bow({x,y},{x+6,y+8},{x+2,y+18.-i},walnut,4.3-.18*i,.81);
+  }
+  pop();
+  V elbow=shoulder+V{14,-36},head=elbow+V{24+7*sin(1.44*t),-15+11*cos(t*1.17)-18*high};
+  skin({{shoulder+V{-15,14},27},{shoulder,21},{elbow,13},{head,12}},0xb17b48,straw,burnt,1,.73);
+  push(hip,1,-.045-.235*high);
+  M({-48,-25});C({-22,-54},{43,-54},{83,-28});C({102,-11},{88,21},{51,24});
+  C({24,29},{-34,24},{-49,-1});close();
+  grad({0,-44},{0,24},0x65452f,0xb67845,0xd4ac73);coat({23,-9},58,29,178,.37,.7);
+  for(int j=0;j<12;j++){
+   double x=-37.+10*j,y=-44+.004*(x-14)*(x-14);
+   bow({x,y},{x+4,y+9},{x+9,y+18+7*hash(j)},walnut,5.1,.69);
+   dot({x-1,y+24},2,2,straw,.9);
+  }
+  pop();
+  limb(2);limb(3);
+  push(head,1,-.15+.17*sin(t*1.31)-.21*high);
+  if(!skull({488,366},.64,430,318,148,82,1,10)){
+   dot({6,-2},21,16,burnt);dot({22,5},17,6,gold);
+   bow({9,-12},{-24,-37},{-53,-13},gold,7);eye({11,-4},2);
+  }
+  pop();pop();
+ }
+
+ // A river turtle dives as the light crosses the sky. Its head breaks the
+ // surface again just before the seed opens. The waterline also clips the
+ // far limbs, so it cannot appear to walk through the missing bank.
+ void refuge(double t){
+  double dive=W(140.8,142.74,146.65,148.81,t);
+  double x=1372-16.8*(t-137.1),y=408+1.32*sin(2.84*t);
+  push({x,y},.81,0,-1);
+  ripple(0,0,66,t,.81*(1-dive));ripple(54,1,23,t+.22,1-dive);
+  if(dive<1){
+   push();M({-130,-69});L({140,-69});
+   for(int i=34;i>=-32;i--) L({4.*i,1.25*sin(.42*i-4.6*t)+.58*cos(i*1.3+5*t)});
+   close();cairo_clip(g);
+   push({0,3+36*dive+1.44*cos(3.*t)},1,.29*dive-.046*sin(2*t));
+   double bob=4*sin(3*t),stretch=9*W(147,148.8,149.1,151,t);
+   V neck={53+stretch-13*dive,-17+bob-stretch*.86+29*dive};
+   skin({{{21,-4},9},{{37,-7},7},{neck,6}},0x697053,straw,burnt,.89,.45);
+   push(neck,1,-.14+.07*cos(t*2.5));
+   M({-5,-4});C({-3,-11},{14,-11},{19,-2});Q({19,-2},{17,7},{-5,5});close();
+   grad({0,-9},{0,5},0xb1aa76,0x585b47,straw);eye({8,-5},1.83);
+   bow({2,0},{8,3},{18,0},walnut,1.12);
+   for(int j=0;j<3;j++)line({-8.,j*1.8-5},{-1.,j*1.8-6},straw,.75);
+   pop();
+   M({-42,0});C({-22,-39},{18,-35},{37,-2});Q({37,-2},{6,12},{-42,0});close();
+   grad({-6,-28},{0,2},straw,0x665539,walnut);
+   push();M({-42,0});C({-22,-39},{18,-35},{37,-2});close();cairo_clip(g);
+   for(int j=-3;j<=3;j++)for(int k=0;k<3;k++){
+    V p={j*13.-4+(k%2)*6,-22.+10*k+.62*j*j};
+    for(int i=0;i<6;i++){V q=p+arc((i+.5)*tau/6.,7.);if(!i)M(q);else L(q);}
+    close();stroke(straw,1.04,.77);dot(p,3.2,2.1,gold,.41);
    }
-   shade(1244,357,33,38,.37*camp,0xffba4a);
-   for(int i=0;i<11;i++){
-    double f=fract(t*.62+hash(i+734));
-    dot({1244+8*sin(i+t*2)*f-21*f,358.-41*f},.82,.76,chalk,camp*(1-f));
+   pop();pop();pop();
+  }
+  for(int i=0;i<44;i++){
+   double age=fract(hash(i)*4+t*.66);
+   V p={-27.+hash(i+33)*77-63*age,2+3*sin(t*3.5+i)+4*age};
+   bow(p,p+V{5,-1},p+V{11,0},i%4?chalk:blue,1.2,(1.-age)*(.78-.64*dive));
+  }
+  pop();
+ }
+
+ // A mare and two yearlings travel at a collected canter. Each hind limb
+ // strikes before the leading fore, with a brief suspended phase. Plant
+ // distances derive directly from travel, independently for each animal.
+ void horse(double d,int index){
+  double stride=192,ph=tau*d/stride;
+  double dip=3.88*sin(ph-1.24);
+  V hip={-44,-78+dip},shoulder={43,-81+3.3*sin(ph-2.88)};
+  Col bay=index==1?0x9d5b32:0x674f3d,hi=index==1?0xe7b16b:0xc99764;
+  shade(0,1,128,8,.44);
+  auto limb=[&](int i){
+   bool fore=i%2,near=i>=2;
+   V root=fore?shoulder:hip;
+   Step f=step(d,stride,(near?.17:0.)+(fore?.07:.43),27,.33);
+   V hoof={root.x+f.x+5,f.y-(near?1:5)};
+   V joint=hoof+arc(-1.9-.62*f.lift+f.roll,20);
+   V bend=knee(root,joint,fore?37:39,fore?35:32,fore?-1:1);
+   V elbow=lerp(root,bend,.45)+V{fore?-7.:12.,4};
+   Col mid=near?bay:walnut;
+   skin({{root,fore?13.:16.},{elbow,fore?9.:12.},{bend,4.6},{lerp(bend,joint,.55),2.6},
+         {joint,3.2},{hoof+V{0,-5},3.4}},mid,near?hi:gold,walnut,.82,.37);
+   push(hoof,1,.18+f.roll-.58*f.lift);
+   M({-5,-6});L({3,-7});L({9,-1});L({-4,0});close();fill(walnut);
+   line({-3,-7},{4,-6},straw,1.46);pop();
+   shade(hoof.x,0,14,2,.46*(1.-f.lift));
+  };
+  limb(0);limb(1);
+  for(int k=0;k<39;k++){
+   double w=hash(11+k),q=sin(ph-1.-2*w),end=-97-59*w;
+   M(hip+V{-14,-9});C({-94,-114+dip},{-103,-57+18*q},{end,-60+12*q+13*sin(k)});
+   stroke(k%5?walnut:hi,1.68+1.73*w,.86);
+  }
+  push(hip,1,(shoulder.y-hip.y)/87.);
+  M({-24,-2});C({-22,-39},{14,-21},{52,-22});
+  C({100,-34},{117,-5},{93,18});C({58,41},{34,3},{-4,27});Q({-4,27},{-20,26},{-24,-2});close();
+  grad({1,-24},{1,23},hi,bay,walnut);
+  coat({45,-1},57,17,78,.37,.35);pop();
+  V neck=shoulder+V{19,-31+5*sin(ph+.5)},head=neck+V{19,-11+6*cos(ph)};
+  skin({{shoulder+V{-9,6},23},{shoulder,19},{neck,15},{head,10}},bay,hi,burnt,1,.46);
+  for(int i=0;i<31;i++){
+   V p=lerp(head,shoulder,i/31.)+V{-8,-10};
+   bow(p,p+V{-11,-8+5*sin(ph+.35*i)},p+V{-26.-16*hash(i),7*cos(ph-.24*i)},i%7?walnut:hi,2.18,.93);
+  }
+  push(head,1,-.22+.13*sin(ph));
+  if(!skull({904,654},.66,852,622,85,101,1,19)){
+   dot({7,4},22,9,bay,1,.67);eye({11,2},2.1);line({0,-4},{-4,-13},walnut,4);
+  }
+  pop();limb(2);limb(3);
+  dot(hip,17,21,bay,.67);coat(hip,16,19,48,.82,.46);
+  bow(hip+V{-19,-4},hip+V{-14,-31},hip+V{8,-19},hi,1.49);
+ }
+ void herd(double t){
+  for(int k:{2,1,0}){
+   double u=t-217.2-.81*k,s=k==0?.646:k==1?.411:.34;
+   double d=u*(k==0?166.:k==1?218.:231.);
+   double x=1496-s*d;if(x<716||x>1577)continue;
+   push({x,378.-k*16},s,0,-1);horse(d,k);pop();
+   for(int i=0;i<23;i++){
+    double age=fract(.78*t+hash(i+13)),blur=age*(1.-age);
+    shade(x+(68+175*age+22*hash(i+11))*s,376-16*k-62*blur*hash(i),
+          3+16*age,2+8*age,.89*blur,straw);
    }
   }
  }
+
 };
 inline void draw(cairo_t*g,double t){
- if((t>5.8&&t<52)||(t>243&&t<248)||t>256)return;
+ if((t>5.8&&t<12)||(t>20&&t<52)||(t>243&&t<248)||t>256)return;
  cairo_save(g);
  cairo_set_tolerance(g,.255);
  cairo_rectangle(g,852,0,588,456);cairo_clip(g);
@@ -1232,18 +1429,22 @@ inline void draw(cairo_t*g,double t){
   cairo_mask(g,mask);cairo_pattern_destroy(mask);
  };
  layer(.88*W(-.27,.44,4.3,5.7,t)+W(248,248.5,254.7,256,t),-1,[&]{p.pod(t);});
+ layer(W(12.5,13.56,18.65,19.66,t),-1,[&]{p.sounding(t);});
  layer(W(52,54.42,58,61.8,t),-1,[&]{p.plankton(t);});
  layer(W(53.55,56.4,75.86,78.4,t),0,[&]{p.depths(t);});
  layer(W(54.15,56.35,61.3,64.2,t),-1,[&]{p.radiodont(t,1);p.radiodont(t,0);});
+ layer(W(69.84,70.77,75.75,77.44,t),0,[&]{p.armoured(t);});
  layer(W(74.6,76.2,98.3,101.9,t),1,[&]{p.shallows(t);});
  layer(W(98.6,100.74,106.46,108.92,t),1,[&]{p.pack(t);});
+ layer(W(117.7,119.8,126.75,128.66,t),1,[&]{p.hadrosaur(t);});
  layer(W(105.4,109.1,121,123.7,t),1,[&]{p.grove(t);});
  layer(W(122,124.4,142.9,143.4,t),2,[&]{p.cretaceous(t);});
+ layer(W(137.1,138.61,151.6,154.7,t),-1,[&]{p.refuge(t);});
  layer(W(148.5,151.8,157.3,163.2,t),-1,[&]{p.regrowth(t);});
  layer(W(151,153.5,169.3,172,t),3,[&]{p.recovery(t);});
  layer(W(169,172.5,188.2,191.2,t),4,[&]{p.ice(t);});
  layer(W(190,192.2,202.1,205,t),5,[&]{p.floodplain(t);});
- layer(W(231,232.1,238.1,242.6,t),-1,[&]{p.settlement(t);});
+ layer(W(216.68,218.9,225.22,227.04,t),3,[&]{p.herd(t);});
  cairo_restore(g);
 }
 }

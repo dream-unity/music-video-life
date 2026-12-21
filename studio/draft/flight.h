@@ -870,6 +870,111 @@ struct FlockBird:Bird {
         cairo_restore(c);
     }
 };
+// The feathered branch of the dinosaurs. Vanes along a mobile bony tail
+// steer the animal into a shallow dive before the next power stroke.
+struct Avialan:Bird {
+    void glide(Track p,double t){
+        s=p.size;yaw=p.yaw;roll=p.bank;pitch=p.pitch;
+        elevation=.18;basis();
+        double power=.12+.69*window(115.14,115.65,116.7,117.44,t)
+                         +.82*window(118.46,119.32,120.06,120.84,t);
+        double phase=TAU*2.71*(t-115.25);
+        cairo_save(c);cairo_translate(c,p.x,p.y+power*2*sin(phase));
+        auto wing=[&](double k){
+            double up=.19+.73*power*sin(phase+.09*k);
+            double flex=.48*power*sin(phase-.65)+.39*up-.06;
+            V root{.123,.022,k*.075};
+            V arm=root+V{-.068,.284*sin(up),k*.284*cos(up)};
+            V wrist=arm+V{.131,.316*sin(up-.1),k*.316*cos(up-.1)};
+            double fold=.16+.12*power*(1+cos(phase));
+            V tip=wrist+V{-fold,.46*sin(flex),k*.46*cos(flex)};
+            double l=k*span.z<0?.13:.21;
+            M(P(root));Q(P(root),P(arm),P(wrist));L(P(tip));
+            B(P(wrist+V{-.328,-.071,.29*k}),P(arm+V{-.385,-.01,.19*k}),P(root+V{-.322,0,.062*k}));
+            shape(l+.051,.52);
+            for(int i=0;i<19;i++){
+                double f=i/18.;
+                V a=f<.5?mix(root,arm,2*f):mix(arm,wrist,2*f-1.);
+                V b=a+V{-.29-.061*f,-.046-.14*fold,k*.123*f};
+                if(i>=10) b=b+V{-.04,-.016,k*std::max(0.,f-.66)*.33};
+                quill(P(a),P(b),P({.021,.023,k*.045}),.22,l+.17*f,.74,.4);
+            }
+            for(int i=0;i<12;i++){
+                double u=i/11.;
+                V a=mix(wrist,tip,.55*u);
+                V b=mix(wrist+V{-.428,-.035,k*.224},tip,u);
+                b=b+V{-.101,.071*sin(flex),.13*k*sin(flex+.97)};
+                quill(P(a),P(b),P({.047,.016,.048*k}),.27,l+.094*cos(1.56*i),.82,.53);
+            }
+            M(P(root));Q(P(root),P(arm),P(wrist));Q(P(wrist),P(mix(wrist,tip,.53)+V{.053,0,0}),P(tip));line(.21,.044*s);
+            M(P(root));Q(P(root),P(arm),P(wrist));line(.64,.013*s,.76);
+            for(int i=0;i<3;i++){
+                V claw=wrist+V{.058+.024*i,.012,.049*k*i};
+                M(P(wrist));L(P(claw));L(P(claw+V{-.01,-.042,0}));line(.15,.91);
+            }
+        };
+        double near=span.z<0?-1.:1.;
+        wing(-near);
+        auto spineAt=[&](double u){
+            return V{-.12-u*1.03,.027-.07*u+.124*u*sin(u*3-t*2.4),.17*u*u*cos(t*2.8-2*u)};
+        };
+        for(int k:{-1,1})for(int j=0;j<18;j++){
+            double u=j/18.;
+            V a=spineAt(u),b=spineAt(u+.192)+V{0,.027*k,k*(.074+.051*sin(.5*TAU*u))};
+            quill(P(a),P(b),P({.066,.012,.018*k}),.06,(j/3)%2?.52:.19,.71,.4,false);
+        }
+        M(P(spineAt(0)));for(int j=0;j<=18;j++)L(P(spineAt(j/18.)));line(.17,.033*s);
+        for(int k:{-1,1}){
+            V sole{-.31,-.124,.073*k};
+            M(P({-.073,0,.053*k}));L(P({-.014,-.092,.05*k}));L(P(sole));line(.14,.042*s);
+            for(int j=-1;j<=1;j++){
+                M(P(sole));L(P(sole+V{-.106,-.044,j*.062}));line(.19,.014*s);
+            }
+        }
+        V n{.24,.029,0},h{.36,.113+.028*sin(t*3.),0};
+        M(P({-.27,0,0}));B(P({-.006,.162,0}),P({.172,.147,0}),P(n));
+        B(P({.12,-.193,0}),P({-.031,-.17,0}),P({-.27,0,0}));shape(.31,.76);
+        M(P({.156,.003,0}));L(P(h));line(.29,.111*s);
+        M(P({.07,-.076,0}));L(P(h+V{0,-.045,0}));line(.77,.031*s);
+        dot(P(h),s*.071,.24);dot(P(h+V{.02,.014,.045*near}),s*.027,.61);
+        dot(P(h+V{.02,.014,.045*near}),s*.017,.04);
+        M(P(h+V{.029,.044,0}));L(P(h+V{.186,-.037,0}));L(P(h+V{.034,-.064,0}));shape(.32,.48);
+        wing(near);cairo_restore(c);
+    }
+};
+inline void feathered(cairo_t*c,double t){
+    if(t<114.89||t>122.48)return;
+    constexpr Track route[]={
+        {114.89,1563,131,42,157,16,-7},{115.96,1294,144,65,131,32,-3},
+        {116.78,1128,94,77,155,38,14},{117.76,947,58,66,186,3,4},
+        {119.13,675,24,49,195,-17,2},{120.84,263,89,36,211,-16,-9},
+        {122.48,-78,77,29,170,6,6}};
+    Avialan a{{{c}}};a.glide(pose(route,t),t);
+}
+
+// A turning pulse propagates from bird to bird above the harbour. Fix
+// each bird in a disc, then project the disc edge-on and open it again.
+inline void murmuration(cairo_t*c,double t){
+    if(t<226.24||t>244.2)return;
+    constexpr Track sky[]={
+        {226.24,1480,180,2.3,146,9,7},{229.32,1244,106,4.4,152,16,18},
+        {231.84,1048,77,6.1,173,-1,4},{233.99,955,145,7.4,108,-31,-9},
+        {236.11,1118,124,7.3,14,-21,9},{239.62,1285,47,6.7,63,18,-2},
+        {241.68,1174,29,4.9,154,26,24},{244.2,943,-100,3.3,183,-8,21}};
+    for(int i=0;i<93;i++){
+        double r=sqrt((i+.5)/93.),ang=i*2.399963+.21*t;
+        double u=r*cos(ang),v=r*sin(ang);
+        double tick=t-.59*u-.21*v,curve=sin(1.19*tick+.83*u);
+        Track p=pose(sky,tick);
+        p.x+=u*(88+38*curve)+18*sin(.78*tick+v*1.2);
+        p.y+=v*(32+18*curve)+29*sin(1.53*tick-1.91*u)+2*sin(3*t+i);
+        p.bank+=.74*curve;p.pitch+=.22*cos(1.46*tick);
+        p.size*=1+.31*v;
+        FlockBird b{{{c}}};
+        b.alpha=(.68+.24*curve)*window(226.24,228.81,241.31,244.2,t)*ramp(850,910,p.x);
+        if(b.alpha>.014)b.inkbird(p,.49+.33*sin(2.7*tick),TAU*(4.71+.21*v)*(tick-226.24)+i,true);
+    }
+}
 inline void dart(cairo_t *c,double t){
     if(t<160.1||t>173.6)return;
     // Swallows snap up insects over the newly green banks. Different
@@ -986,7 +1091,9 @@ inline void draw(cairo_t *c,double t){
     else gulls(c,t);
     spray(c,t,true);
     cretaceous(c,t);
+    feathered(c,t);
     dart(c,t);
+    murmuration(c,t);
     passage(c,t);
     if(t>244.3 && t<261.36)expose(c,t,roost,790,0,650,452);
     else roost(c,t);

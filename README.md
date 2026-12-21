@@ -1,15 +1,14 @@
 # True Nature · Life
 
-This repository supplies animal movement for *The Living Shore*. The renderer draws these layers on the same clock as the changing coast and the recorded song.
+The coastal ecosystem runs on the song clock. Plants and animals keep deterministic positions and poses when the viewer seeks. Their motion is rendered into the film offline.
 
-| Location | Responsibility |
+| Source under `studio/draft` | Role |
 | --- | --- |
-| `studio/draft/flight.h` | Flight paths, poses and wing motion |
-| `studio/draft/fauna.h` | Creature poses, movement and scene timing |
-| `studio/draft/fauna/creatures.png` | Original creature artwork |
+| `flight.h` | Wing joints, gull arcs, a feathered dinosaur, a flock over the harbour and the returning eagle |
+| `fauna.h`, `fauna/creatures.png` | Whale, shoals, armoured fish, terrestrial pioneers, dinosaurs, surviving turtles, mammals and horses |
+| `plants.hpp`, `fern.png` | The original plant communities and their botanical artwork |
+| `succession.hpp`, `understory.hpp` | Rain on cane, underground threads, early scale trees and horsetails, spores, birch seasons and bending willow |
 
-## Building the film
+Look for the breath at 14.70 seconds, the first silver arcs near 28.86, the giant grazers near 1:59, the turtle on both sides of the impact, and the horses as the final chorus opens. The succession samples different animal and plant lineages across a compressed history.
 
-Use the [music-video studio](https://github.com/dream-unity/music-video/tree/main/studio) to assemble this source with Environment and Evolution. From the music-video checkout, run `python3 studio/assemble.py ../shore-build`. The build uses the commits in `studio/visuals.lock.json`. To test a new revision, update the life pin in your local music-video checkout and assemble into a new directory.
-
-Preview the opening flight, the dinosaur crossing, the migrating mammals and the returning eagle in sequence. Keep each movement tied to song time so seeking works in either direction. The browser plays the finished release without fetching this repository.
+Use the matching [Evolution draft and assembly instructions](https://github.com/dream-unity/music-video-evolution/tree/draft/true-nature-deep-time). Environment supplies the terrain and weather. Evolution supplies the timeline, human anatomy and settlement. No soundtrack or encoded movie is stored here.
