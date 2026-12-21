@@ -721,30 +721,40 @@ inline void draw(cairo_t*c,double t){
  cairo_set_antialias(c, CAIRO_ANTIALIAS_FAST);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
  response(c,t);
  // The rock remains clear for the returning eagle.
- double grown=ramp(t,108.5,114.2);
- if(grown>0){
-  double age=std::min(2.75,(t-108.5)*.422);
-  double a=std::min(1.,grown*4.);
-  // Wildfire consumes the crown. A different tree grows up in its place.
-  double fire=gate(t,143.1,144.8,146.4,156.24);
-  a*=1.-fire;
-  if(t>=144.8)age=std::min(age,(t-146.4)*.29);
-  const double stature=t>=144.8?262.:289.;
-  const double incline=t>=144.8?-34.:-75.;
-  const int survivor=t>=144.8?679:271;
-  if(t>195.5) a*=1.-.19*gate(t,195.5,197.,203.,211.);
+ // The first pine fails in the impact. The next falls as the
+ // meltwater undercuts the bank on "loss". A third grows from seed
+ // after the flood, differently branched and sheltered from the sea.
+ const int generation=t<144.8?0:t<198.76?1:2;
+ const double start=generation==0?108.5:generation==1?146.4:214.16;
+ const double rate=generation==0?.422:generation==1?.29:.108;
+ const double stature=generation==0?289.:generation==1?262.:301.;
+ const double incline=generation==0?-75.:generation==1?-34.:-51.;
+ const int survivor=generation==0?271:generation==1?679:1711;
+ const double grown=ramp(t,start,start+2.4/rate);
+ const double age=std::min(2.75,(t-start)*rate);
+ const double fall=generation==1?ramp(t,187.13,194.65):0.;
+ const double collapse=fall*fall;
+ const double a=std::min(1.,grown*4.)*(generation==0?1.-ramp(t,143.1,144.8):
+    generation==1?1.-ramp(t,193.46,198.35):1.);
+ if(a>.001){
   // Shadows shorten as the light moves across the headland.
-  double swing=ramp(t,114.,120.)*1.65-.83+.13*sin(.23*t);
+  double swing=(ramp(t,114.,120.)*1.65-.83+.13*sin(.23*t))*(1.-collapse);
   for(int j=0;j<52;j++){
-   P q={151.+j*2.98*swing+4.2*r(j),380.+j*.81+r(j*3+41)*3.7};
+   P q={(generation==2?116.:151.)+j*2.98*swing+4.2*r(j),380.+j*.81+r(j*3+41)*3.7};
    double w=a*(.73+.18*j)*(1+1.18*r(j+106));
    oval(c,q,w*2.3,w*.65,0x2f2319,a*.129);
   }
-  const P base={147.,382.};const double full=(t<144.8?108.5+2.75/.422:146.4+2.75/.29);
+  const P base={generation==2?112.:147.,382.};
+  const double full=start+2.75/rate;
+  cairo_save(c);
+  cairo_translate(c,base.x,base.y);
+  cairo_rotate(c,-1.34*collapse);
+  cairo_translate(c,-base.x,-base.y);
   if(age<2.75)Grove{c,t,a,1.02}.pine(base,stature,age,incline,survivor,true);
-  else sway(c,t<144.8?271:272,base,444,371,.009*(wind(t,226)-wind(full,226)),a,[&](cairo_t*q){
+  else sway(c,271+generation,base,492,392,.009*(wind(t,226)-wind(full,226)),a,[&](cairo_t*q){
    cairo_translate(q,-base.x,-base.y);Grove{q,full,1.,1.02}.pine(base,stature,2.75,incline,survivor,true);
   },0,42);
+  cairo_restore(c);
  }
  if(t>214){
   auto grove=[&](P p,double h,double start,double rate,double lean,int key){
@@ -774,8 +784,14 @@ inline void draw(cairo_t*c,double t){
   P p=i<6 ? P{192.,399.}:P{90.,373.};
   rootlet(c,p,84+23*r(z+9),.08+(i%6)*.605,2.38+r(z+16)*.5,z,age,2,rooting*.97);
  }
- if(t<129.)moss(c,t,.90);
- else sway(c,1,{127.,457.},302,136,0,1-gate(t,143.,144.3,150.9,159.8),[](cairo_t*q){
+ // The carpet recolonises the burned stone in patches and retreats
+ // below the snow line before emerging as meltwater recedes.
+ const double moisture=(1.-gate(t,143.,144.3,148.,151.))
+                    *(1.-.92*gate(t,168.,178.,183.,193.))
+                    *(1.-gate(t,191.,195.62,198.76,205.62));
+ const double mossClock=t<148.?t:t<195.62?119.+(t-148.):119.+(t-195.62);
+ if(mossClock<129.)moss(c,mossClock,.90*moisture);
+ else sway(c,1,{127.,457.},302,136,0,moisture,[](cairo_t*q){
   cairo_translate(q,-127.,-457.);moss(q,129.,.90);
  });
  double f1=gate(t,38.2,44.,76.,92.1);
