@@ -1,27 +1,29 @@
 /* Wings share shoulder positions and beat phases, but spread to opposite
    sides of the body. Alternate the lifting strokes with a long bank. */
+/* The opening already has two engraved gulls. Additional flights over
+   recovery art begin with the gull lyric, entering from transparent. */
 .coast-veil i {display:none}
-[data-phase=dawn] .coast-veil i,
+[data-phase=gulls] .coast-veil i,
 [data-phase=ice] .coast-veil i,
 [data-phase=settle] .coast-veil i {
   position:absolute; display:block; width:1.52%; height:4%; left:56%; top:13%;
   background:
     radial-gradient(ellipse 9% 9% at 86% 46%,#504538 77%,transparent),
     radial-gradient(ellipse 40% 9% at 50% 51%,#403a33 65%,transparent);
-  animation:coast-glide 8.1s linear -1.8s infinite;
+  animation:coast-glide 8.1s linear infinite both;
 }
 .coast-veil i:nth-child(2) {
-  left:59%; top:18%; animation-delay:-.8s; --beat:3.4s;
+  left:59%; top:18%; animation-delay:.8s; --beat:3.4s;
 }
 .coast-veil i:last-child {
-  left:61%; top:11%; animation-delay:-2s; --beat:3.8s;
+  left:61%; top:11%; animation-delay:1.6s; --beat:3.8s;
 }
 .coast-veil i::before,.coast-veil i::after {
   content:''; position:absolute; width:90%; height:75%; left:-3%; top:-25%;
   background:#443b32;
   clip-path:polygon(0 4%,36% 17%,57% 37%,88% 99%,66% 100%,48% 53%,30% 26%);
   transform-origin:70% 100%;
-  animation:gull-wing var(--beat,3.1s) ease-in-out -.35s infinite;
+  animation:gull-wing var(--beat,3.1s) ease-in-out infinite;
 }
 .coast-veil i::after {--side:-.64; opacity:.77}
 @keyframes gull-wing {
