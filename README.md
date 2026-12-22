@@ -4,6 +4,7 @@ The coastal ecosystem runs on the song clock. Plants and animals keep determinis
 
 | Source under `studio/draft` | Role |
 | --- | --- |
+| `migration.js` | Wing and wrist motion, banking flocks and schooling fish for the inline recovery scene |
 | `flight.h` | Wing joints, gull arcs, a feathered dinosaur, a flock over the harbour and the returning eagle |
 | `fauna.h`, `fauna/creatures.png` | Whale, shoals, armoured fish, terrestrial pioneers, dinosaurs, surviving turtles, mammals and horses |
 | `botany.hpp` | Branch development, buds, flowers, leaves, fronds, seed heads and seasonal loss in the foreground |
