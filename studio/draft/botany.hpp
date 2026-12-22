@@ -192,6 +192,40 @@ struct Tree{
    grow(base,born,-1.57+lean,height,height*.034,seed,2,a);
  }
 };
+// Off-centre folds and branching veins follow the same curved spine as the
+// contour. Only the front surface catches the pale copper edge of light.
+inline void meadowLeaf(cairo_t*c,P root,double angle,double len,int tone,int key,double a){
+ if(len<.32)return;
+ double depth=.134+.067*rnd(key+77),width=len*depth;
+ P u=pol(len,angle),n=norm(u);
+ double bow=.136*r(key+9),curl=.042*r(key+41);
+ auto spine=[&](double t){
+  return root+u*t+n*(len*(4*t*(1.-t)*bow+curl*sin(t*pi*2.)));
+ };
+ auto point=[&](double t,int side){
+  double w=width*sin(t*pi)*(1.09-.19*t)*(.92+.11*r(key+side));
+  return spine(t)+n*(side*w*(1-.06*cos(32*t+key)));
+ };
+ for(int side:{-1,1}){
+   m(c,root);
+   for(int j=1;j<=12;j++)l(c,point(j/12.,side));
+   for(int j=11;j>=0;j--)l(c,spine(j/12.));
+   col(c,blend(tone,side==1?0xfbe1ad:0x2d3227,side==1?.27:.22),a);
+   cairo_fill(c);
+   m(c,root);
+   for(int j=1;j<=12;j++)l(c,point(j/12.,side));
+   ink(c,side==1?0xf6dfae:sepia,.84*a,side==1?.47:.74);
+   if(len<8)continue;
+   for(int j=0;j<6;j++){
+    double z=.105+.125*j+.017*r(key+41*j);
+    P start=spine(z),end=point(z+.145,side);
+    m(c,start);bez(c,spine(z+.095),mix(start,end,.67),end);
+   }
+   ink(c,side==1?0x473c27:0xffdfa2,.66*a,.46);
+ }
+ m(c,root);for(int j=1;j<=12;j++)l(c,spine(j/12.));
+ ink(c,light,.93*a,.66);
+}
 // Each flower stem has a curved trajectory. The outer rays roll away
 // before the disc florets mature into a head of windborne achenes.
 inline void meadow(cairo_t*c,double t,double start,int count,double maxX,double size,int seed,bool alpine){
@@ -203,6 +237,14 @@ inline void meadow(cairo_t*c,double t,double start,int count,double maxX,double 
    double lift=ramp(age,0,3.02),a=gate(age,0,.7,10.2,13.4);
    double h=(55+87*rnd(z+11))*size;
    P root={x,424.+.09*x+11*r(z+3)};
+   double ground=lift*a;
+   for(int j=0;j<5;j++){
+    P base=root+P{6*r(z+j+52),1.92*r(z+j+37)};
+    oval(c,base,7.3*lift,1.39,sepia,ground*.38);
+    P end=base+P{7*r(z+j),-lift*(4+11*rnd(z+j+18))};
+    taper(c,base,end,1.3*lift,.03,j%2?0x49432b:0x807345,ground*.92);
+    segment(c,base,end,light,ground*.89,.4);
+   }
    double turn=wind(t+z*.03,x),bend=.24*r(z+52)+.136*turn+.48*ramp(age,8.9,13.);
    auto node=[&](double q){
     return root+P{h*q*(bend*q+.05*sin(z+q*5.)),h*q*(-1+ramp(age,8.,13.)*.34*q)};
@@ -215,32 +257,64 @@ inline void meadow(cairo_t*c,double t,double start,int count,double maxX,double 
      segment(c,p,q,0x38402c,a,1.87);
      segment(c,p+P{.43,0},q+P{.43,0},0xdeceb0,a,.63);
      if(u>=j/9.&&j<=5){
-       double v=(j%2?1:-1);
-       double len=(.41-.041*j)*h*ramp(age,u*2.8,u*2.8+1.48);
-       leaf(c,MAGNOLIA,q,-1.57+v*(1.06+turn*.13),len,blend(0x606739,0xae7336,ramp(age,7.1,10.)),z+j,a);
+       double v=(j%2?1:-1)*(i%2?1:-1);
+       double len=(.41-.041*j)*h*ramp(age,u*2.8,u*2.8+1.48)*(.93+.19*r(z+j*13));
+       double theta=-1.57+v*(1.31-.081*j+.24*r(z+j*7)+.14*turn+.49*ramp(age,8.2,11.));
+       int green=blend(0x434f32,0x919754,.52+.39*r(z+5*j));
+       int amber=blend(0x855232,0xb58b4a,.55+.42*r(z+9*j));
+       meadowLeaf(c,q,theta,len,blend(green,amber,ramp(age,7.+r(z+5),10.9)),z+j,a);
      }
      p=q;
    }
-   double bud=ramp(age,2.1,3.43),open=ramp(age,2.79,5.02),shed=ramp(age,6.1,8.39);
+   // Sheltered heads retain their petals longer than exposed ones.
+   // Seed exposure and lift-off follow the same individual clock.
+   double season=age-1.83*rnd(z+77);
+   double bud=ramp(age,2.1,3.43),open=ramp(age,2.79,5.02),shed=ramp(season,6.1,8.39);
    if(!bud)continue;
    double width=(16.+8.*rnd(z+4))*size*bud;
+   double rock=.19*turn+.15*r(z+11);
    for(int j=0;j<13;j++){
      double theta=j*2.4+z,phase=std::clamp(shed*1.61-j*.051,0.,1.);
      if(phase>=1)continue;
      double span=width*(.83+.19*r(z+j+3));
      P petal=p+P{phase*(47+10*sin(theta+13*phase)),phase*phase*h*.74};
-     P tip=petal+P{span*cos(theta+phase*8)*(.16+.84*open),
-                 span*(-1.18*(1-open)+.77*sin(theta+phase*8)*open)};
-     blade(c,petal,tip,{.035*turn*span,-.25*span},.26*span,
-         alpine?(j%2?0xe9eaf0:0xfff9d9):(j%2?0xc55224:0xe48926),a*(1-phase));
+     double turnPetal=theta+phase*8;
+     P tip=petal+P{span*cos(turnPetal)*(.16+.84*open),
+                 span*(-1.18*(1-open)+(.68*sin(turnPetal)+rock*cos(turnPetal))*open)};
+     int shade=alpine?(j%2?0xe9eaf0:0xfff9d9):blend(0xad461e,0xf2b244,.5+.5*r(z+19*j));
+     P curve={.056*turn*span,-(.21+.068*r(z+j))*span};
+     blade(c,petal,tip,curve,.24*span,shade,a*(1-phase));
+     m(c,petal);bez(c,mix(petal,tip,.29)+curve,mix(petal,tip,.71)+curve*.8,tip);
+     ink(c,alpine?0x85664b:0xffebaf,a*(1-phase)*.75,.52);
    }
-   oval(c,p,width*.32,width*.24,0x4a2a22,a*open);
+   double fruit=ramp(season,5.2,8.),spent=ramp(season,8.3,10.2);
+   double pitch=.87+.21*r(z+61);
+   cairo_save(c);cairo_translate(c,p.x,p.y);cairo_rotate(c,rock);cairo_scale(c,1,pitch);
+   oval(c,{0,0},width*.32,width*.24,0x4a2a22,a*open);
+   oval(c,{0,-width*.054},width*.286,width*.196,blend(0xb2722a,0x76432a,fruit),a*open);
    for(int j=0;j<17;j++){
-     double f=std::clamp((age-8.-rnd(z+j)*1.32)/3.48,0.,1.);
+    double theta=j*2.4+z;
+    P q=pol(sqrt(j+.02)*width*.068,theta);
+    q.y=.73*q.y-width*.041;
+    oval(c,q,width*.048,width*.059,j%3?0x402719:0xe3af5c,.86*a*open);
+   }
+   cairo_restore(c);
+   for(int j=0;j<17;j++){
+     double f=std::clamp((season-8.-rnd(z+j)*1.32)/3.48,0.,1.);
      if(f==1)continue;
-     P q=p+pol(sqrt(j+.01)*width*.067,j*2.4)+P{f*(121+64*r(z+j)+13*sin(14*f+j)),-f*(29+91*rnd(z+j+24)+17*sin(11*f))};
-     oval(c,q,1.,.79,0xffda77,a*open*(1-f));
-     if(f>0)for(int side:{-1,1})segment(c,q,q+P{side*3.8,2.2*sin(16*f+j)-5},0xfff2c9,a*sin(f*pi),.66);
+     P pos=pol(sqrt(j+.01)*width*.067,j*2.4+z);
+     P q=p+pol(pos.x,rock)+pol((.73*pos.y-width*.066)*pitch,rock+pi*.5);
+     q=q+P{f*(121+64*r(z+j)+13*sin(14*f+j)),-f*(29+91*rnd(z+j+24)+17*sin(11*f))};
+     double liftOff=ramp(f,0,.09),seedAlpha=a*open*(1.-f);
+     oval(c,q,.89,.67,blend(0xffd67b,0x7d5234,liftOff),seedAlpha*(1.-.36*spent));
+     if(f<=0||j%3==0)continue;
+     double angle=-1.36+.48*sin(j*1.7+14*f+z),rise=2.85+.94*r(z+7*j);
+     P tuft=q+pol(rise,angle);
+     segment(c,q,tuft,0xefdeb6,.74*seedAlpha*liftOff,.46);
+     for(int k=-2;k<=2;k++){
+      m(c,tuft);l(c,tuft+pol(1.81+.4*r(z+j+12*k),angle+k*.68));
+     }
+     ink(c,0xfff2c9,.7*seedAlpha*liftOff,.56);
    }
  }
 }
@@ -277,7 +351,7 @@ inline void treeFern(cairo_t*c,double t,double born,double last,P root,int key,d
  }
 }
 inline void draw(cairo_t*c,double t){
- cairo_save(c);cairo_set_tolerance(c,.26);cairo_set_antialias(c,CAIRO_ANTIALIAS_FAST);
+ cairo_save(c);cairo_set_tolerance(c,.11);cairo_set_antialias(c,CAIRO_ANTIALIAS_GOOD);
  cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
  if(t<21.)meadow(c,t,-.62,16,271,.88,340,false);
  if(t>24&&t<45)meadow(c,t,24.31,10,202,.71,851,true);

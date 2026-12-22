@@ -69,6 +69,9 @@ struct Plate {
   if(texture<0)return;
   auto p=copper().scales[texture];if(!p||op<.001)return;
   cairo_save(g);cairo_clip_preserve(g);cairo_translate(g,anchor.x,anchor.y);
+  // The large herbivores carry their own unbroken engraving. Keep the
+  // repeating ground texture quiet at the moving joints and on the neck.
+  if(texture==1)op*=.39;
   cairo_rotate(g,a);cairo_scale(g,.865,.865);cairo_set_source(g,p);
   cairo_paint_with_alpha(g,op);cairo_restore(g);
  }
@@ -135,7 +138,9 @@ struct Plate {
   if(grain>0){
    cairo_set_line_cap(g,CAIRO_LINE_CAP_BUTT);
    for(int i=0;i<n-1;i++){
-    int count=std::max(1,int((a[i+1].p-a[i].p).len()*.36));
+    // Hatches belong to the bone, not its current projected length.
+    // Changing that count as the knee flexes reseeds the whole row.
+    int count=std::clamp(int(4.+.52*(a[i].r+a[i+1].r)),4,24);
     for(int j=0;j<count;j++){
      double u=(j+.27)/count,v=hash(i*134+j+72);
      V up=lerp(upper[i],upper[i+1],u),dn=lerp(lower[i],lower[i+1],u);
@@ -750,8 +755,23 @@ struct Plate {
   V ankle=foot+V{-2-5*f.lift,-12};
   V joint=lerp(root,ankle,.57)+V{(fore?-1:1)*(4.1+10*f.lift),-f.lift*1.8};
   double r=radius*(fore?.86:1);
-  shade(foot.x,near?0:-4,21,3.5,.49*(1-.83*f.lift));
+  shade(foot.x,near?0:-4,21,3.5,.61*(1-.83*f.lift));
+  shade(foot.x,near?0:-4,r*1.28,1.8,.89*(1.-f.lift));
   skin({{root+V{0,-6},r*1.38},{lerp(root,joint,.29),r*1.29},{lerp(root,joint,.74),r*.92},{joint,r*.92},{lerp(joint,ankle,.54),r*.71},{ankle,r*.74},{foot+V{0,-6},r*.80}},mid,light,walnut,.94,.59);
+  // Broad calf modelling must still read when the fine strokes are
+  // lost to compression. Let the tendons follow the weight transfer.
+  for(int side:{-1,1}){
+   auto tendon=[&](double u){
+    V top=lerp(root,joint,.61)+V{side*r*.73,0};
+    V knee=joint+V{side*r*.86,0};
+    V heel=ankle+V{side*r*.56,0};
+    return top*((1-u)*(1-u))+knee*(2*u*(1-u))+heel*(u*u);
+   };
+   for(int j=0;j<4;j++){
+    V z={-side*j*.12*r,0};
+    bow(tendon(.18)+z,tendon(.54)+z,tendon(.91)+z,j==1?light:walnut,j==1?1.27:.73,j==1?.43:.31);
+   }
+  }
   for(int j=0;j<4;j++){
    V q=lerp(joint,ankle,.76+j*.1);
    bow(q+V{-r*.65,-1},q+V{.1*r,3},q+V{r*.62,-.2},walnut,.69,.52);
@@ -759,14 +779,100 @@ struct Plate {
   push(foot,1,f.roll*.78);
   M({-r*.74,-.7});L({-r*.78,-9});C({-r*.34,-14},{r*.68,-13},{r*1.04,-5});L({r*1.11,-1});Q({r*1.11,-1},{r*.63,.5},{-r*.74,-.7});close();
   grad({0,-12},{0,0},mid,mid,walnut,1,.77);
-  for(int j=0;j<3;j++)dot({r*(.28+j*.31),-3.1},r*.135,2.4,near?straw:0x908169,.74,-.25);
+  for(int j=0;j<3;j++){
+   V toe={r*(.24+j*.32),-2.8+.29*j};
+   dot(toe,r*.16,2.86,walnut,.81,-.25);
+   dot(toe,r*.123,2.28,near?0xd8b785:0x908169,.8,-.25);
+   dot(toe+V{-.36,-1.05},r*.096,.49,light,.84);
+  }
   pop();
+ }
+ // Register one contiguous patch of the original engraved ribcage to the
+ // thorax. Keep its grain inside the contour and independent of the legs.
+ void flank(Col light,Col back){
+  M({-77,-103});C({-76,-124},{-52,-137},{-19,-137});
+  C({9,-137},{42,-122},{65,-135});C({79,-128},{82,-105},{65,-82});
+  C({47,-53},{5,-44},{-34,-58});C({-56,-65},{-73,-78},{-77,-103});close();
+  push();cairo_clip(g);
+  auto d=cairo_pattern_create_linear(0,-137,6,-52);
+  stop(d,0,light,1);stop(d,.25,back,1);stop(d,.53,0xb69f7a,1);
+  stop(d,.79,0x786443,1);stop(d,1,0x352e24,1);
+  cairo_set_source(g,d);cairo_paint(g);cairo_pattern_destroy(d);
+  if(auto s=copper().atlas){
+   push({0,-96},.84,0,-1);
+   cairo_set_source_surface(g,s,-224,-473);
+   cairo_paint_with_alpha(g,.69);pop();
+  }
+  shade(0,-89,57,32,.44,light);
+  shade(3,-55,61,24,.62,walnut);
+  // Discontinuous pigment marks follow the back into the lower rib cage.
+  for(int i=0;i<18;i++){
+   double x=-73+i*8.4+hash(i+8)*4,y=-134+.0046*(x+11)*(x+11);
+   double len=11+17*hash(i+21),dx=6*hash(i+34)-4;
+   M({x-4,y-8});Q({x-4,y-8},{x-8,y+len*.6},{x+dx,y+len});
+   Q({x+dx,y+len},{x-1,y+len*.26},{x+5,y-8});close();fill(0x463322,.26);
+   for(int j=0;j<4;j++){
+    int id=i*17+j+91;
+    V p={x+3*hash(id)-1.5,y+len+hash(id+11)*9};
+    dot(p,.71+hash(id+21),1.09+hash(id+8),j%2?light:walnut,.47,.26);
+   }
+  }
+  for(int i=0;i<22;i++){
+   double x=-39+i*3.7+1.8*hash(i+41),h=-113+hash(i+16)*23;
+   double end=-58.-8.*hash(i+19),flex=7+4*hash(i+77);
+   bow({x,h},{x-flex,-76},{x+5,end},walnut,.94,.43);
+   bow({x+1,h},{x+1-flex,-77},{x+6,end-1},light,.73,.43);
+  }
+  for(int j=0;j<5;j++)bow({-47.,-70.+j*1.8},{4.,-46.+j*.84},{49.,-71.+j*2.},j%2?light:walnut,.76,.42);
+  // Cross the broad patches with fine stipple so the tones of the crest,
+  // hips and neck meet without a stripe of bare underpainting.
+  for(int block=0;block<3;block++){
+   for(int i=0;i<120;i++){
+    int id=394*block+17*i;
+    V p={hash(id)*155-77,hash(id+2)*68-137};
+    V q=p+V{-1.8+hash(id+5),.9+3.9*hash(id+19)};
+    M(p);L(q);
+   }
+   stroke(block==2?light:walnut,.56+.37*block,.38);
+  }
+  coat({-4,-92},63,34,170,.71,.31);
+  pop();
+  M({-75,-110});C({-69,-132},{-42,-137},{-19,-137});
+  C({9,-137},{42,-122},{65,-135});stroke(walnut,1.3,.84);
+  M({-73,-111});C({-66,-131},{-39,-135.6},{-19,-135.6});
+  C({10,-135.6},{40,-119},{65,-133});stroke(light,1.52,.94);
+ }
+ // The jaw, eye and crown have their own contours. This avoids a hard
+ // rectangular edge where the original head engraving met the neck.
+ void sauropodHead(double t,Col light,Col back){
+  double jaw=.7+.7*sin(5*t);
+  M({-7,2});C({2,13},{7,10+jaw},{19,9+jaw});Q({19,9+jaw},{23,8},{20,5});L({6,1});close();
+  grad({0,3},{0,10},burnt,back,straw,1,.78);
+  auto crown=[&](){
+   M({-10,-3});C({-8,-10},{-2,-13},{6,-11});C({10,-10},{11,-6},{17,-5});
+   C({22,-5},{24,1},{21,5});C({15,7},{9,3},{5,4});
+  };
+  crown();C({-6,8},{-14,3},{-10,-3});close();
+  grad({0,-11},{0,6},light,back,burnt,1,0);
+  crown();stroke(walnut,.84,.9);
+  shade(2,-4,7,5.4,.68,walnut);
+  bow({-6,-7},{-1,-14},{8,-8},light,1.57,.95);
+  bow({-5,1},{-2,-2},{-5,-6},walnut,.91,.63);
+  bow({-4,0},{-1,-3},{-4,-6},light,.67,.62);
+  for(int j=0;j<5;j++)
+   bow({-9.+j,-.3*j},{-6.+j,-2},{-7.+j,-6.},j%2?light:walnut,.59,.53);
+  eye({2.9,-4.9},1.72);
+  bow({7,-4},{9,-1},{16,-1},light,1.15,.83);
+  dot({18,-1.3},1.41,1.01,walnut,.98,.18);
+  bow({2,6},{7,2},{20,5},walnut,1.08,.93);
+  bow({7,6.6+jaw},{15,9.6+jaw},{20,7.5+jaw},straw,1.13,.92);
+  for(int i=0;i<7;i++)line({7.+i*1.74,1.+hash(i+83)},{8.+i*1.74,3},walnut,.71,.46);
  }
  void sauropod(double t,double d,double age){
   double ph=tau*d/88,heave=2*sin(2*ph)+1.07*sin(t*2.3);
   Col back=age>.7?0x8d7c60:0x988962;
   Col light=age>.7?0xddc8a3:0xe1ca8c;
-  shade(5,1,96,10,.35);shade(28,0,132,4,.19);
+  shade(5,1,96,10,.51);shade(28,0,132,4,.27);
   auto leg=[&](int i){
    bool front=i&1;
    V p={front?43.:-39.,(front?-91.:-86.)+heave};
@@ -775,45 +881,57 @@ struct Plate {
   leg(0);leg(1);
   push({0,heave});
   double w=sin(.97*t+age),m=sin(.97*t+age-1.24);
-  skin({{{-35,-98},26},{{-77,-96},17},{{-122,-84+3*w},10},{{-164,-69+8*w},5},{{-204,-68+10*m},3.1},{{-237,-76+12*sin(t-1)},1.9},{{-261,-86+15*cos(t-1.3)},.41}},back,light,walnut,1);
+  skin({{{-261,-86+15*cos(t-1.3)},.41},{{-237,-76+12*sin(t-1)},1.9},{{-204,-68+10*m},3.1},{{-164,-69+8*w},5},{{-122,-84+3*w},10},{{-77,-96},17},{{-35,-98},26}},back,light,walnut,1);
   // The neck turns to browse a branch, then follows the juvenile's gaze.
   double bend=age>.72?W(111,114,115,118,t)*.42+W(118,120.2,121.5,124,t)*.31:W(112,115,117,121,t)*.34;
   V a={37,-101},b=a+arc(-.55+.41*bend,45),c=b+arc(-1.07+bend+.09*sin(t),47);
   V e=c+arc(-1.21+1.48*bend+.07*sin(t-.33),44),f=e+arc(-.57+1.33*bend+.16*sin(1.65*t),31);
-  skin({{a,30},{b,21},{c,14.4},{e,9.7},{f,8.2}},back,light,walnut,.92,.68);
-  for(int j=0;j<17;j++){
-   double u=j/16.;
-   V p=u<.5?lerp(b,c,u*2):lerp(c,e,u*2-1);
-   double r=2.45-1.5*u;dot(p+V{-6+1.9*u,-4},r,r*1.25,burnt,.65,-.18);
-   dot(p+V{-5+1.9*u,-5},r*.36,r*.38,straw,.76);
+  skin({{a,30},{b,21},{c,14.4},{e,9.7},{f,8.2}},back,light,walnut,.92,.31);
+  // Prominent scales on the dorsal ridge and folds under the throat
+  // sit in the moving local frame of each cervical joint.
+  V joints[]={a,b,c,e,f};double widths[]={30,21,14.4,9.7,8.2};
+  for(int j=0;j<4;j++){
+   V along=(joints[j+1]-joints[j]).unit(),normal=along.perp();
+   for(int i=0;i<9;i++){
+    int id=j*9+i;
+    double u=(i+.21+.53*hash(id+76))/9.;
+    double r=widths[j]*(1-u)+widths[j+1]*u;
+    V p=lerp(joints[j],joints[j+1],u);
+    V scale=p-normal*(r*(.47+.16*hash(id+9)));
+    double rr=(.54+.63*hash(id+2))*(.84+.114*r);
+    dot(scale,rr,rr*1.41,burnt,.68,-.18);
+    dot(scale-normal*.53,rr*.47,rr*.61,straw,.53);
+    bow(p-normal*(r*.34),p+along*(r*.22)+normal*(r*.12),
+        p+normal*(r*.81),walnut,.86,.47);
+    bow(p-normal*(r*.32)+along,p+along*(1+r*.22)+normal*(r*.12),
+        p+normal*(r*.65)+along,light,.72,.39);
+    for(int k=0;k<5;k++){
+     V q=p+normal*((hash(id*5+k)-.52)*r);
+     line(q,q+normal*1.64+along*(1.1+hash(id*3+k)),k%2?light:walnut,.81,.47);
+    }
+   }
   }
   push(f,1,.09+.17*sin(t*2.2)+bend*.69);
-  double jaw=.9+.9*sin(5*t);
-  M({-7,2});C({0,11},{6,10+jaw},{18,9+jaw});L({20,6+jaw});L({6,1});close();grad({0,2},{0,10},burnt,back,straw,1,.7);
-  M({-9,-6});C({-4,-11},{5,-11},{11,-6});Q({11,-6},{21,-5},{21,2});L({20,5});Q({20,5},{11,7},{4,5});Q({4,5},{-4,3},{-9,6});close();grad({0,-11},{0,6},light,back,burnt,.98,.79);
-  eye({3.6,-4},1.6);dot({17,-1.4},1.17,.81,walnut);line({10,4},{20,4},straw,.72);
-  skull({56,332},.91,26,311,52,44,.83);
+  sauropodHead(t,light,back);
   pop();
-  M({-75,-101});C({-75,-127},{-49,-134},{-18,-135});C({10,-136},{38,-128},{53,-127});C({68,-128},{78,-98},{64,-82});
-  C({51,-55},{1,-46},{-36,-59});C({-57,-66},{-73,-74},{-75,-101});close();grad({0,-136},{0,-51},light,back,0x514334,1,1);
-  for(int i=0;i<22;i++){
-   double x=-68+6.2*i,y=-130+(.0045*(x+11)*(x+11));
-   dot({x,y},2.3+hash(i+11)*2,5+hash(i)*3.5,0x57473a,.44,.24);
-   bow({x,y+9},{x-6,y+21},{x-2,y+32},walnut,1.04,.23);
-  }
-  coat({-4,-94},63,33,200,.53,.34);
-  for(int i=0;i<12;i++){
-   double x=-36+i*6;
-   bow({x,-108},{x-13,-80},{x+1,-65},walnut,.61,.37);
-  }
+  flank(light,back);
   pop();
   leg(2);leg(3);
   // Sweeping muscle planes blend the femur and scapula into the torso.
   for(int j=0;j<2;j++){
    V p={j?43.:-39.,(j?-93.:-86.)+heave};
    push(p,1,(j?.07:-.13)+.12*sin(ph+j*pi*.5));
-   M({-18,14});C({-25,-11},{-14,-29},{1,-32});C({13,-34},{23,-12},{16,14});C({7,23},{-9,17},{-18,14});close();grad({-2,-32},{8,17},light,back,burnt,1,0);
-   bow({13,-22},{22,-4},{16,15},walnut,1.12,.43);coat({1,-9},13,20,36,.44);pop();
+   shade(-7,-12,31,34,.38,walnut);
+   M({-17,13});C({-28,-8},{-8,-31},{1,-32});C({13,-34},{24,-9},{16,14});C({9,29},{-11,35},{-17,13});close();
+   grad({-19,-20},{19,9},light,back,burnt,.72,0);
+   shade(1,-11,17,22,.37,light);
+   for(int i=0;i<18;i++){
+    double x=i*1.62-14.+hash(i+5),end=1.+21*hash(i+93);
+    bow({x*.62,-27.+13*hash(i+5)},{x*1.24-8,-11},{x*.87+1,end},i%3?walnut:straw,i%3?.75:1.05,.36);
+   }
+   bow({13,-22},{22,-4},{16,15},walnut,1.12,.68);
+   bow({-6,-26},{-22,-8},{-17,8},light,1.37,.87);
+   coat({1,-9},13,20,49,.44);pop();
   }
  }
  void grove(double t){
@@ -1415,7 +1533,8 @@ struct Plate {
 inline void draw(cairo_t*g,double t){
  if((t>5.8&&t<12)||(t>20&&t<52)||(t>243&&t<248)||t>256)return;
  cairo_save(g);
- cairo_set_tolerance(g,.255);
+ cairo_set_tolerance(g,.11);
+ cairo_set_antialias(g,CAIRO_ANTIALIAS_GOOD);
  cairo_rectangle(g,852,0,588,456);cairo_clip(g);
  cairo_set_line_cap(g,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(g,CAIRO_LINE_JOIN_ROUND);
  Plate p{g};

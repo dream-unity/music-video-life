@@ -61,7 +61,8 @@ static void sway(cairo_t*c,int key,P pivot,int w,int h,double bend,double opacit
   cairo_t*q=cairo_create(stamp.surface);
   cairo_scale(q,2,2);cairo_translate(q,left,top);
   cairo_set_line_cap(q,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(q,CAIRO_LINE_JOIN_ROUND);
-  cairo_set_tolerance(q,.34);
+  cairo_set_tolerance(q,.11);
+  cairo_set_antialias(q,CAIRO_ANTIALIAS_GOOD);
   make(q);cairo_destroy(q);
  }
  cairo_save(c);
@@ -170,20 +171,23 @@ struct Grove {
   };
 
   fill(-1.,1.,0x453120,.99);
-  fill(-.69,.94,0x8d7453,.96);
-  fill(.2,.86,0xceb68e,.72);
-  for(int i=0;i<19;i++){
-   double f=(i-9)/10.+.07*r(key+i);
-   auto edge=f+.093*r(key+100+i);
-   line(f,edge,.17*r(key+i*77));
-   ink(c,i%3?0x2f2015:0xf5dfb6,alpha*(.26+.48*rnd(key+i*3)),.31+.54*rnd(key+11*i));
+  fill(-.69,.94,0x80694f,.96);
+  fill(.2,.86,0xbb9b76,.58);
+  int fibres=std::clamp(int(2.3*w),3,24);
+  for(int i=0;i<fibres;i++){
+   double f=1.82*(i+.5)/fibres-.91+.09*r(key+i);
+   auto edge=f+.16*r(key+100+i);
+   line(f,edge,.26*r(key+i*77));
+   ink(c,i%3?0x2f2015:0xf5dfb6,alpha*(.16+.46*rnd(key+i*3)),.29+.47*rnd(key+11*i));
   }
-  for(int i=0;i<11;i++){
-   double t=rnd(key+99*i);
-   P p=mix(a,b,t)+n*(r(key+31*i)*(w*(1.-t)+v*t)*.8);
-   m(c,p);l(c,p+n*(.35+rnd(key+32*i)*1.65)+P{0,.64+r(key+i)*.73});
+  for(int i=0;i<fibres*2;i++){
+   double t=rnd(key+99*i),q=1-t;
+   P p=a*(q*q*q)+u*(3*q*q*t)+h*(3*q*t*t)+b*(t*t*t);
+   p=p+n*(r(key+31*i)*(w*q+v*t)*.86);
+   P ridge=d*(.05+.22*rnd(key+32*i));
+   m(c,p);bez(c,p+n*.71,p+ridge*.65-n*.59,p+ridge);
+   ink(c,i%4?0x241910:0xffebc6,alpha*(.3+.44*rnd(key+i)),.36+.57*rnd(key+i+16));
   }
-  ink(c,0x241910,alpha*.55,.51);
  }
  void bough(P p,double len,int side,double angle,double w,double age,int z,int depth){
   if(age<=0||len<.7||w<.06)return;
@@ -192,11 +196,21 @@ struct Grove {
   for(int i=0;i<5;i++){
    double u=i*.2,f=std::min(1.,stop-i);if(f<=0)break;
    const int key=z+103*i;
-   double rise=tilt+r(key+1)*.28+.5*(u-.3);
-   auto v=pol(len*(.19+.055*r(key+4)),rise);
-   auto next=q+P{side*v.x,-v.y}*f;
+   auto direction=[&](int j){
+    int k=z+103*j;
+    auto v=pol(len*(.19+.055*r(k+4)),tilt+r(k+1)*.28+.5*(.2*j-.3));
+    return P{side*v.x,-v.y};
+   };
+   P v=direction(i),next=q+v*f;
    double h=w*std::pow((1-u),.83);
-   bark(q,next,h,w*std::pow(std::max(.02,1-u-f*.2),.83),key);
+   double h1=w*std::pow(std::max(.02,1-u-f*.2),.83);
+   // Adjacent sections share both the contour normal and tangent. The
+   // same axial grain runs out from the bole into the primary limbs.
+   if(depth>=1&&h>1.45){
+    P in=(v+direction(std::max(0,i-1)))*(.5*f);
+    P out=(v+direction(std::min(4,i+1)))*(.5*f);
+    trunk(q,next,h,h1,key,in,out);
+   }else bark(q,next,h,h1,key);
    q=next;
    if(f<.999)break;
    double growth=ramp(age,u+.2,u+.65);
@@ -205,10 +219,18 @@ struct Grove {
     bough(q,len*(.43+.10*r(key+8)),right,tilt*.3+.53+.32*r(key+6),h*.61,
         std::max(0.,(age-u-.2)*1.45),key*5+178,depth-1);
    }
+   if(depth>0 && i>0 && i<4 && len>18 && growth>.005){
+    double reach=len*(.084+.063*rnd(key+39))*growth;
+    P tip=q+pol(reach,-1.57+side*(.42+.55*r(key+1)));
+    bark(q,tip,std::max(.41,h*.36)*growth,.15,key+74);
+    needles(c,tip,growth*(.29+.19*rnd(key+7))*size,.23*r(key+5),key+8,alpha*.98);
+   }
    if(i==4 || (depth==0 && i==2)){
     double sway=wind(t-.16*depth,q.x+q.y*.42);
-    double span=std::min(.81,.32+len*.008)*size*(1+.23*r(key));
+    double span=std::min(.87,.39+len*.008)*size*(1+.23*r(key));
     needles(c,q,span*growth,side*(-.02-.19*r(key+5))+.032*sway,key,alpha);
+    if(i==4&&depth>0)
+     needles(c,q+P{-side*8.5,-4.2}*(span*growth),span*.68*growth,.23*r(key+17),key+1,alpha*.92);
    }
   }
  }
@@ -218,6 +240,12 @@ struct Grove {
   P root=p;
   double thick=ramp(age,0,1.25);
   if(hero){
+   // Place the roots in the rocky shelf. The thin pockets of shadow
+   // change with the growth rings, independently of the long cast shadow.
+   for(int i=0;i<8;i++){
+    P pt=p+P{r(seed+11*i)*18*thick,3.1+3.*r(seed+37*i)};
+    oval(c,pt,thick*(4.+8*rnd(seed+17*i)),thick*2.63,0x322418,.45*alpha);
+   }
    for(int j=0;j<8;j++){
     auto q=p+P{4.*r(j+41),-5.};double ang=(j%2?1.:-1.);
     for(int k=0;k<7;k++){
@@ -706,7 +734,7 @@ inline void distance(cairo_t*c,double t){
  if(t<62.5)return;
  cairo_save(c);
  cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
- cairo_set_tolerance(c,.29); cairo_set_antialias(c, CAIRO_ANTIALIAS_FAST);
+ cairo_set_tolerance(c,.12); cairo_set_antialias(c, CAIRO_ANTIALIAS_GOOD);
  cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
  // A different stand of trees rises from each tidal shelf as the refrain returns.
  kelp(c,t);
@@ -717,8 +745,8 @@ inline void distance(cairo_t*c,double t){
 }
 inline void draw(cairo_t*c,double t){
  if(t<20.8)return;
- cairo_save(c);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_tolerance(c,.29);
- cairo_set_antialias(c, CAIRO_ANTIALIAS_FAST);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
+ cairo_save(c);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_tolerance(c,.12);
+ cairo_set_antialias(c, CAIRO_ANTIALIAS_GOOD);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
  response(c,t);
  // The rock remains clear for the returning eagle.
  // The first pine fails in the impact. The next falls as the
@@ -741,8 +769,8 @@ inline void draw(cairo_t*c,double t){
   double swing=(ramp(t,114.,120.)*1.65-.83+.13*sin(.23*t))*(1.-collapse);
   for(int j=0;j<52;j++){
    P q={(generation==2?116.:151.)+j*2.98*swing+4.2*r(j),380.+j*.81+r(j*3+41)*3.7};
-   double w=a*(.73+.18*j)*(1+1.18*r(j+106));
-   oval(c,q,w*2.3,w*.65,0x2f2319,a*.129);
+   double w=a*(.73+.18*j)*(1+.91*r(j+106));
+   oval(c,q,w*2.3,w*.65,0x2f2319,a*(.033+.086*std::abs(swing)));
   }
   const P base={generation==2?112.:147.,382.};
   const double full=start+2.75/rate;

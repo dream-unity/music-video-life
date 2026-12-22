@@ -8,8 +8,8 @@ using namespace plants;
 constexpr int barkInk=0x453222, straw=0xf1ce89, chalk=0xfff1c8;
 inline void prep(cairo_t*c) {
  cairo_save(c);
- cairo_set_antialias(c,CAIRO_ANTIALIAS_FAST);
- cairo_set_tolerance(c,.24);
+ cairo_set_antialias(c,CAIRO_ANTIALIAS_GOOD);
+ cairo_set_tolerance(c,.12);
  cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
  cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
 }

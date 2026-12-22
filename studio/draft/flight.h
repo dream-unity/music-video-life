@@ -888,7 +888,7 @@ struct Avialan:Bird {
             V wrist=arm+V{.131,.316*sin(up-.1),k*.316*cos(up-.1)};
             double fold=.16+.12*power*(1+cos(phase));
             V tip=wrist+V{-fold,.46*sin(flex),k*.46*cos(flex)};
-            double l=k*span.z<0?.13:.21;
+            double l=(k*span.z<0?.13:.22)+.07*sin(roll*k+up);
             M(P(root));Q(P(root),P(arm),P(wrist));L(P(tip));
             B(P(wrist+V{-.328,-.071,.29*k}),P(arm+V{-.385,-.01,.19*k}),P(root+V{-.322,0,.062*k}));
             shape(l+.051,.52);
@@ -897,7 +897,7 @@ struct Avialan:Bird {
                 V a=f<.5?mix(root,arm,2*f):mix(arm,wrist,2*f-1.);
                 V b=a+V{-.29-.061*f,-.046-.14*fold,k*.123*f};
                 if(i>=10) b=b+V{-.04,-.016,k*std::max(0.,f-.66)*.33};
-                quill(P(a),P(b),P({.021,.023,k*.045}),.22,l+.17*f,.74,.4);
+                quill(P(a),P(b),P({.021,.023,k*.045}),.22,l+.17*f+.032*cos(i*2.1),.74,.4);
             }
             for(int i=0;i<12;i++){
                 double u=i/11.;
@@ -906,7 +906,18 @@ struct Avialan:Bird {
                 b=b+V{-.101,.071*sin(flex),.13*k*sin(flex+.97)};
                 quill(P(a),P(b),P({.047,.016,.048*k}),.27,l+.094*cos(1.56*i),.82,.53);
             }
-            M(P(root));Q(P(root),P(arm),P(wrist));Q(P(wrist),P(mix(wrist,tip,.53)+V{.053,0,0}),P(tip));line(.21,.044*s);
+            // Overlapping rows of short coverts turn with the forearm.
+            // The pale tips let a bank read even after chroma subsampling.
+            for(int row=0;row<2;row++)for(int j=0;j<15;j++){
+                double f=(j+.38*row)/15.;
+                V a=f<.5?mix(root,arm,2*f):mix(arm,wrist,2*f-1);
+                V b=a+V{-.196+.083*row+.014*cos(11*f),-.032-.035*fold,k*.056*f};
+                V across=P({.032,.027,k*.039});
+                double tone=l+.14+.076*cos(2.17*j)+.062*row;
+                quill(P(a),P(b),across,.09,tone,.73,.3,false);
+                M(P(mix(a,b,.71)));L(P(b));line(.69,.47,.63);
+            }
+            M(P(root));Q(P(root),P(arm),P(wrist));Q(P(wrist),P(mix(wrist,tip,.53)+V{.053,0,0}),P(tip));line(.21,.034*s);
             M(P(root));Q(P(root),P(arm),P(wrist));line(.64,.013*s,.76);
             for(int i=0;i<3;i++){
                 V claw=wrist+V{.058+.024*i,.012,.049*k*i};
@@ -931,14 +942,23 @@ struct Avialan:Bird {
                 M(P(sole));L(P(sole+V{-.106,-.044,j*.062}));line(.19,.014*s);
             }
         }
-        V n{.24,.029,0},h{.36,.113+.028*sin(t*3.),0};
-        M(P({-.27,0,0}));B(P({-.006,.162,0}),P({.172,.147,0}),P(n));
-        B(P({.12,-.193,0}),P({-.031,-.17,0}),P({-.27,0,0}));shape(.31,.76);
-        M(P({.156,.003,0}));L(P(h));line(.29,.111*s);
-        M(P({.07,-.076,0}));L(P(h+V{0,-.045,0}));line(.77,.031*s);
-        dot(P(h),s*.071,.24);dot(P(h+V{.02,.014,.045*near}),s*.027,.61);
-        dot(P(h+V{.02,.014,.045*near}),s*.017,.04);
-        M(P(h+V{.029,.044,0}));L(P(h+V{.186,-.037,0}));L(P(h+V{.034,-.064,0}));shape(.32,.48);
+        V h{.36,.113+.028*sin(t*3.),0};
+        // One silhouette links the throat to the breast and the crown
+        // to the mantle, including the downward rotation in the dive.
+        M(P({-.27,0,0}));B(P({-.006,.162,0}),P({.14,.068,0}),P(h+V{-.08,.043,0}));
+        B(P(h+V{-.018,.098,0}),P(h+V{.056,.07,0}),P(h+V{.085,.011,0}));
+        L(P(h+V{.191,-.036,0}));L(P(h+V{.036,-.051,0}));
+        B(P({.214,.035,0}),P({.092,-.262,0}),P({-.27,0,0}));shape(.28,.76);
+        M(P({-.11,-.061,0}));B(P({.092,-.14,0}),P({.193,.037,0}),P(h+V{.038,-.046,0}));
+        B(P({.223,.07,0}),P({.094,-.057,0}),P({-.11,-.061,0}));shape(.66);
+        for(int i=0;i<10;i++){
+            V q=mix(h,V{.14,.01,0},i*.085);
+            M(P(q));L(P(q+V{-.054,-.021-.01*cos(i*2.1),0}));line(i%3?.1:.72,.56,.66);
+        }
+        V eye=P(h+V{.018,.015,.034*near});
+        dot(eye,s*.024,.65);dot(eye,s*.016,.04);dot(eye+V{-.4,-.4,0},s*.0058,.97);
+        M(P(h+V{.058,.02,0}));L(P(h+V{.186,-.035,0}));L(P(h+V{.041,-.047,0}));shape(.44,.41);
+        M(P(h+V{.038,-.017,0}));L(P(h+V{.175,-.035,0}));line(.11,.66);
         wing(near);cairo_restore(c);
     }
 };

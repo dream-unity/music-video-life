@@ -324,7 +324,7 @@ struct Animals:Plate {
 inline void draw(cairo_t*c,double t){
  Animals f{{c}};
  cairo_save(c);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
- cairo_set_tolerance(c,.31);cairo_set_antialias(c,CAIRO_ANTIALIAS_FAST);
+ cairo_set_tolerance(c,.11);cairo_set_antialias(c,CAIRO_ANTIALIAS_GOOD);
  auto layer=[&](double x,double y,double w,double h,double opacity,auto fn){
    if(opacity<.002)return;
    cairo_save(c);cairo_rectangle(c,x,y,w,h);cairo_clip(c);
@@ -342,7 +342,9 @@ inline void draw(cairo_t*c,double t){
     f.texture=-1;f.griffinfly(t,i);
    });
  }
- layer(911,218,529,188,W(105.48,106.96,116.04,119.24,t),[&]{f.texture=1;f.stegosaurus(t);});
+ // Hold a solid silhouette as the animal crosses the sauropods' legs.
+ // The dissolve into the next bank begins after the crossing at 1:58.
+ layer(911,218,529,188,W(105.48,106.96,118.,119.24,t),[&]{f.texture=1;f.stegosaurus(t);});
  layer(79,0,475,411,W(148.92,149.92,161.3,162.66,t),[&]{f.emergence(t);});
  layer(0,0,541,415,W(226.89,228.33,244.2,247.7,t)+W(258.,259.13,268.23,272,t),[&]{
    f.texture=-1;f.pollinators(t);
