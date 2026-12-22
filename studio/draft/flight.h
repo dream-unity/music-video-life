@@ -604,8 +604,11 @@ inline void gulls(cairo_t *c,double t){
             {1.65,1190,63,45,14,8,10},{2.64,1309,62,41,-35,16,-5},
             {3.71,1423,81,33,-39,-4,-8},{4.85,1590,87,25,-23,-8,6}};
         for(int i=1;i>=0;i--){
-            Track p=pose(route,t);
-            p.x-=i*(65+11*sin(t*2.7));p.y+=i*(28+8*sin(t*1.79+.56));p.yaw-=.105*i;p.size*=1-.30*i;
+            // Release from the two engraved positions before the first
+            // downstroke. Join the original trajectory at matching speed.
+            double launch=t*ramp(0.,.49,t);
+            Track p=pose(route,launch);
+            p.x-=i*(65+11*sin(launch*2.7));p.y+=i*(28+8*sin(launch*1.79+.56));p.yaw-=.105*i;p.size*=1-.30*i;
             Bird b{{c}};b.alpha=.61-.104*i+.22*ramp(0.,.91,t);
             b.render(p,.07+.55*window(.06+i*.5,.37+i*.5,1.05+i*.76,1.57+i*.76,t)
                 +.44*window(2.4+i*.2,2.85+i*.2,3.48+i*.39,4.14+i*.39,t),TAU*(2.39*t-.32*i+.29),true);
