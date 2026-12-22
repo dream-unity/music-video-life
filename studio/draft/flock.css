@@ -1,0 +1,38 @@
+/* Wings share shoulder positions and beat phases, but spread to opposite
+   sides of the body. Alternate the lifting strokes with a long bank. */
+.coast-veil i {display:none}
+[data-phase=dawn] .coast-veil i,
+[data-phase=ice] .coast-veil i,
+[data-phase=settle] .coast-veil i {
+  position:absolute; display:block; width:1.52%; height:4%; left:56%; top:13%;
+  background:
+    radial-gradient(ellipse 9% 9% at 86% 46%,#504538 77%,transparent),
+    radial-gradient(ellipse 40% 9% at 50% 51%,#403a33 65%,transparent);
+  animation:coast-glide 8.1s linear -1.8s infinite;
+}
+.coast-veil i:nth-child(2) {
+  left:59%; top:18%; animation-delay:-.8s; --beat:3.4s;
+}
+.coast-veil i:last-child {
+  left:61%; top:11%; animation-delay:-2s; --beat:3.8s;
+}
+.coast-veil i::before,.coast-veil i::after {
+  content:''; position:absolute; width:90%; height:75%; left:-3%; top:-25%;
+  background:#443b32;
+  clip-path:polygon(0 4%,36% 17%,57% 37%,88% 99%,66% 100%,48% 53%,30% 26%);
+  transform-origin:70% 100%;
+  animation:gull-wing var(--beat,3.1s) ease-in-out -.35s infinite;
+}
+.coast-veil i::after {--side:-.64; opacity:.77}
+@keyframes gull-wing {
+  0%,19%,38%,100% {transform:scale(var(--side,1),.95)}
+  9%,28% {transform:scale(var(--side,1),-.61)}
+  52%,84% {transform:scale(var(--side,1),.28)}
+}
+@keyframes coast-glide {
+  0% {opacity:0; transform:rotate(-12deg)}
+  11%,79% {opacity:.85}
+  38% {transform:translate(1010%,-170%) rotate(-4deg)}
+  72% {transform:translate(1910%,32%) rotate(6deg)}
+  100% {opacity:0; transform:translate(2660%,-32%)}
+}
